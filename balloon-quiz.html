@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لعبة البالونات التفاعلية — الخلية والوراثة</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --border: rgba(148, 163, 184, 0.2);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Tajawal", "Cairo", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #1d3557, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 24px;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.15rem;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button, select, input {
+      font-family: inherit;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 9px 14px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    button:hover { transform: translateY(-1px); border-color: var(--primary); }
+    button.primary { background: var(--primary); color: #062033; font-weight: 700; border: none; }
+    button.success { background: var(--success); color: #052e16; font-weight: 700; border: none; }
+    button.danger { background: var(--danger); color: #fff; font-weight: 700; border: none; }
+    button.active { outline: 2px solid var(--primary); background: #16324f; }
+
+    .container {
+      max-width: 1120px;
+      margin: 24px auto;
+      padding: 0 18px 48px;
+    }
+
+    .panel {
+      background: rgba(30, 41, 59, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+    }
+    .stat-box .val { font-size: 1.45rem; font-weight: 800; color: var(--primary); }
+    .stat-box .lbl { font-size: 0.85rem; color: var(--muted); }
+
+    .question-card {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .meta {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .badge {
+      font-size: 0.8rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .diagram-box {
+      background: #0f172a;
+      border: 1px dashed rgba(148, 163, 184, 0.4);
+      border-radius: 14px;
+      padding: 14px;
+      margin: 12px 0;
+      text-align: center;
+    }
+
+    .diagram-box svg { max-width: 100%; height: auto; }
+
+    /* ساحة البالونات */
+    .arena {
+      position: relative;
+      height: 360px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #0ea5e933 0%, #1e293b 70%, #0f172a 100%);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .balloon {
+      position: absolute;
+      bottom: -120px;
+      min-width: 125px;
+      max-width: 230px;
+      padding: 14px 16px;
+      border-radius: 50% 50% 46% 46% / 55% 55% 42% 42%;
+      color: #fff;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: inset -8px -10px 18px rgba(0,0,0,0.28), 0 10px 24px rgba(0,0,0,0.35);
+      user-select: none;
+      animation: floatUp var(--dur, 11s) linear forwards;
+    }
+
+    .balloon::after {
+      content: "";
+      position: absolute;
+      bottom: -16px;
+      left: 50%;
+      width: 2px;
+      height: 18px;
+      background: rgba(255,255,255,0.65);
+      transform: translateX(-50%);
+    }
+
+    @keyframes floatUp {
+      0% { transform: translateY(0) translateX(0); }
+      50% { transform: translateY(-250px) translateX(14px); }
+      100% { transform: translateY(-540px) translateX(-10px); }
+    }
+
+    .feedback {
+      padding: 12px 14px;
+      border-radius: 12px;
+      margin-top: 10px;
+      font-weight: 600;
+      display: none;
+    }
+    .feedback.ok { display: block; background: rgba(34,197,94,0.16); border: 1px solid var(--success); color: #86efac; }
+    .feedback.err { display: block; background: rgba(239,68,68,0.16); border: 1px solid var(--danger); color: #fca5a5; }
+
+    /* لوحة النتائج */
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.92rem; }
+    th, td { border: 1px solid var(--border); padding: 10px; text-align: right; vertical-align: top; }
+    th { background: var(--card-2); }
+    .tag-ok { color: var(--success); font-weight: 700; }
+    .tag-err { color: var(--danger); font-weight: 700; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">🎈 لعبة البالونات التفاعلية — الخلية والوراثة</div>
+    <div class="nav-tabs">
+      <button id="tabGame" class="active" onclick="switchView('game')">اللعبة التفاعلية</button>
+      <button id="tabResults" onclick="switchView('results')">النتائج والتقارير (<span id="savedCount">0</span>)</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="viewGame" class="panel">
+      <div class="controls">
+        <select id="chapterFilter" onchange="resetSession()">
+          <option value="ALL">كل الفصول (الثالث والرابع)</option>
+          <option value="CH3">الفصل الثالث: أنشطة وعمليات في الخلية</option>
+          <option value="CH4">الفصل الرابع: الوراثة</option>
+        </select>
+
+        <select id="typeFilter" onchange="resetSession()">
+          <option value="ALL">كل الأنواع (اختيارات + صح/خطأ + رسومات)</option>
+          <option value="mcq">اختيار من متعدد</option>
+          <option value="tf">صح وخطأ</option>
+          <option value="diagram">أسئلة الرسومات والمخططات</option>
+        </select>
+
+        <select id="modeSelect" onchange="resetSession()">
+          <option value="balloon">وضع لعبة البالونات</option>
+          <option value="classic">وضع البطاقات السريع</option>
+        </select>
+
+        <input id="studentName" type="text" placeholder="اسم الطالب / الطالبة (اختياري)" />
+      </div>
+
+      <div class="stats">
+        <div class="stat-box"><div class="val" id="scoreVal">0</div><div class="lbl">النقاط</div></div>
+        <div class="stat-box"><div class="val" id="progressVal">0 / 0</div><div class="lbl">التقدم</div></div>
+        <div class="stat-box"><div class="val" id="streakVal">0</div><div class="lbl">سلسلة صحيحة</div></div>
+        <div class="stat-box"><div class="val" id="timerVal">0s</div><div class="lbl">الوقت</div></div>
+      </div>
+
+      <div class="question-card">
+        <div class="meta">
+          <span class="badge" id="qChapter">—</span>
+          <span class="badge" id="qType">—</span>
+          <span class="badge" id="qSource">—</span>
+        </div>
+        <h3 id="qText" style="margin: 6px 0 10px; line-height: 1.6;"></h3>
+        <div id="qDiagram" class="diagram-box hidden"></div>
+        <div id="classicOptions" class="hidden" style="display:flex; flex-wrap:wrap; gap:10px;"></div>
+        <div id="feedbackBox" class="feedback"></div>
+      </div>
+
+      <div id="balloonArea" class="arena"></div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between;">
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="primary" onclick="spawnBalloons()">إطلاق البالونات</button>
+          <button onclick="nextQuestion()">السؤال التالي</button>
+          <button onclick="resetSession()">إعادة البدء</button>
+        </div>
+        <button class="success" onclick="finishAndSaveResult()">إنهاء وحفظ النتيجة</button>
+      </div>
+    </section>
+
+    <section id="viewResults" class="panel hidden">
+      <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center;">
+        <h2 style="margin:0;">لوحة النتائج والمراجعة</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <select id="reviewFilter" onchange="renderReviewTable()">
+            <option value="ALL">كل الإجابات</option>
+            <option value="WRONG">الأخطاء فقط</option>
+            <option value="CORRECT">الصحيحة فقط</option>
+          </select>
+          <button class="primary" onclick="exportJSON()">تصدير JSON</button>
+          <button onclick="exportCSV()">تصدير CSV</button>
+          <button class="danger" onclick="clearSavedResults()">مسح السجل</button>
+        </div>
+      </div>
+
+      <div class="stats" style="margin-top:16px;">
+        <div class="stat-box"><div class="val" id="resScore">0%</div><div class="lbl">نسبة آخر محاولة</div></div>
+        <div class="stat-box"><div class="val" id="resCorrect">0</div><div class="lbl">إجابات صحيحة</div></div>
+        <div class="stat-box"><div class="val" id="resWrong">0</div><div class="lbl">إجابات خاطئة</div></div>
+        <div class="stat-box"><div class="val" id="resAttempts">0</div><div class="lbl">عدد المحاولات المحفوظة</div></div>
+      </div>
+
+      <div id="attemptsHistory" style="margin-bottom:16px;"></div>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>السؤال</th>
+              <th>إجابتك</th>
+              <th>الإجابة الصحيحة</th>
+              <th>الحالة</th>
+            </tr>
+          </thead>
+          <tbody id="reviewBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // رسومات توضيحية مدمجة لأسئلة الرسومات
+    const DIAGRAMS = {
+      bubbles: `<svg viewBox="0 0 420 170" width="420">
+        <line x1="50" y1="140" x2="400" y2="140" stroke="#94a3b8" stroke-width="2"/>
+        <line x1="50" y1="20" x2="50" y2="140" stroke="#94a3b8" stroke-width="2"/>
+        <polyline fill="none" stroke="#38bdf8" stroke-width="3" points="80,35 150,75 220,102 290,128 380,138"/>
+        <circle cx="80" cy="35" r="5" fill="#facc15"/><circle cx="150" cy="75" r="5" fill="#facc15"/>
+        <circle cx="220" cy="102" r="5" fill="#facc15"/><circle cx="290" cy="128" r="5" fill="#facc15"/>
+        <text x="225" y="162" fill="#e2e8f0" font-size="12" text-anchor="middle">البعد عن الضوء (10 سم → 100 سم)</text>
+        <text x="16" y="85" fill="#e2e8f0" font-size="11" transform="rotate(-90 16 85)">فقاقيع/دقيقة</text>
+      </svg>`,
+      dnaRep: `<svg viewBox="0 0 420 130" width="420">
+        <path d="M20,30 Q90,5 160,30 T300,30" fill="none" stroke="#a78bfa" stroke-width="5"/>
+        <path d="M20,95 Q90,120 160,95 T300,95" fill="none" stroke="#38bdf8" stroke-width="5"/>
+        <text x="345" y="65" fill="#86efac" font-size="13" font-weight="bold">نسختان من DNA</text>
+      </svg>`,
+      enzyme: `<svg viewBox="0 0 420 120" width="420">
+        <ellipse cx="110" cy="60" rx="55" ry="32" fill="#6366f1"/>
+        <text x="110" y="65" fill="#fff" font-size="13" text-anchor="middle">إنزيم + مادة</text>
+        <polygon points="185,60 225,45 225,55 255,55 255,65 225,65 225,75" fill="#38bdf8"/>
+        <circle cx="300" cy="45" r="18" fill="#facc15"/><circle cx="350" cy="78" r="18" fill="#ef4444"/>
+        <text x="325" y="112" fill="#e2e8f0" font-size="12" text-anchor="middle">تحلل إلى جزيئات أصغر + إعادة استخدام الإنزيم</text>
+      </svg>`,
+      punnettFF: `<svg viewBox="0 0 260 150" width="260">
+        <rect x="60" y="20" width="160" height="110" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+        <line x1="140" y1="20" x2="140" y2="130" stroke="#38bdf8"/>
+        <line x1="60" y1="75" x2="220" y2="75" stroke="#38bdf8"/>
+        <text x="100" y="55" fill="#fff" font-size="18" text-anchor="middle">FF</text>
+        <text x="180" y="55" fill="#fff" font-size="18" text-anchor="middle">Ff</text>
+        <text x="100" y="110" fill="#fff" font-size="18" text-anchor="middle">Ff</text>
+        <text x="180" y="110" fill="#fff" font-size="18" text-anchor="middle">ff</text>
+      </svg>`,
+      potato: `<svg viewBox="0 0 320 120" width="320">
+        <ellipse cx="160" cy="68" rx="95" ry="36" fill="#ca8a04"/>
+        <path d="M110,36 Q105,12 118,8" stroke="#86efac" stroke-width="5" fill="none"/>
+        <path d="M165,34 Q170,10 185,12" stroke="#86efac" stroke-width="5" fill="none"/>
+        <text x="160" y="114" fill="#e2e8f0" font-size="12" text-anchor="middle">تبرعم درنة البطاطس (تكاثر لاجنسي)</text>
+      </svg>`,
+      plantCell: `<svg viewBox="0 0 320 120" width="320">
+        <rect x="20" y="20" width="80" height="75" rx="8" fill="#166534" stroke="#86efac" stroke-width="3"/>
+        <rect x="120" y="20" width="80" height="75" rx="8" fill="#166534" stroke="#86efac" stroke-width="3"/>
+        <rect x="220" y="20" width="80" height="75" rx="8" fill="#166534" stroke="#86efac" stroke-width="3"/>
+        <text x="160" y="113" fill="#e2e8f0" font-size="12" text-anchor="middle">خلايا نباتية بجدار خلوي وصفيحة خلوية</text>
+      </svg>`
+    };
+
+    // بنك الأسئلة المستخرج من ملف (الخلية.pdf) - الفصل الثالث والرابع
+    const QUESTIONS = [
+      // الفصل الثالث: مفردات وأنشطة
+      { ch: "CH3", type: "mcq", src: "ص ٣٨", q: "ما تعريف النقل السلبي؟", opts: ["نقل المواد عبر الغشاء البلازمي دون طاقة", "نقل المواد مع الطاقة", "انقسام النواة", "تكاثر الخلايا"], ans: 0 },
+      { ch: "CH3", type: "tf", src: "ص ٣٨", q: "الانتشار هو انتقال الجزيئات من التركيز المرتفع إلى التركيز المنخفض.", opts: ["صح", "خطأ"], ans: 0 },
+      { ch: "CH3", type: "mcq", src: "ص ٣٨", q: "ماذا يُسمى تساوي العدد النسبي للجزيئات في منطقتين؟", opts: ["الاتزان", "البلعمة", "التخمر", "الإخصاب"], ans: 0 },
+      { ch: "CH3", type: "mcq", src: "ص ٣٨", q: "الخاصية الأسموزية هي حركة جزيئات الماء عبر الغشاء البلازمي من التركيز المرتفع إلى:", opts: ["المنخفض", "المساوي فقط", "المتضاعف", "المعدوم"], ans: 0 },
+      { ch: "CH3", type: "mcq", src: "ص ٣٨", q: "الانتشار المدعوم أحد أنواع النقل السلبي ويعتمد على:", opts: ["البروتينات الناقلة", "الأشعة فوق البنفسجية", "الكروموسومات", "الرايبوسومات"], ans: 0 },
+      { ch: "CH3", type: "tf", src: "ص ٣٨", q: "النقل النشط ينقل المواد عبر الغشاء البلازمي دون الحاجة إلى طاقة.", opts: ["صح", "خطأ"], ans: 1 },
+      { ch: "CH3", type: "mcq", src: "ص ٣٨", q: "عملية إدخال المواد الكبيرة إلى الخلية عند انثناء الغشاء البلازمي تُسمى:", opts: ["البلعمة", "الإخراج الخلوي", "التخمر", "الانتشار"], ans: 0 },
+      { ch: "CH3", type: "mcq", src: "ص ٣٨", q: "إخراج المواد عبر اتحاد الفجوات بالغشاء البلازمي يُسمى:", opts: ["الإخراج الخلوي", "البلعمة", "الأسموزية", "الأيض"], ans: 0 },
+      { ch: "CH3", type: "tf", src: "ص ٣٨", q: "عمليات الأيض هي جميع التفاعلات الكيميائية التي تحدث في الخلية.", opts: ["صح", "خطأ"], ans: 0 },
+      { ch: "CH3", type: "mcq", src: "ص ٣٨", q: "في التنفس الخلوي تُحلّل جزيئات الغذاء المعقدة إلى جزيئات أبسط فتتحرر:", opts: ["الطاقة المخزنة", "الكروموسومات", "الطفرات", "الأليلات"], ans: 0 },
+      { ch: "CH3", type: "tf", src: "ص ٣٨", q: "يحدث التخمر للحصول على بعض الطاقة من السكر دون وجود الأكسجين.", opts: ["صح", "خطأ"], ans: 0 },
+
+      // الفصل الثالث: الانقسام والتكاثر
+      { ch: "CH3", type: "mcq", src: "ص ٣٩", q: "الانقسام المتساوي ينتج عنه نواتان:", opts: ["متماثلتان للأصلية", "مختلفتان في العدد", "أحاديتا المجموعة", "بلا كروموسومات"], ans: 0 },
+      { ch: "CH3", type: "tf", src: "ص ٣٩", q: "يتضاعف الكروموسوم خلال الطور البيني.", opts: ["صح", "خطأ"], ans: 0 },
+      { ch: "CH3", type: "mcq", src: "ص ٣٩", q: "التكاثر اللاجنسي ينتج فردًا أو أكثر يحمل:", opts: ["المادة الوراثية نفسها", "نصف المادة الوراثية", "ضعف المادة الوراثية", "مادة عشوائية"], ans: 0 },
+      { ch: "CH3", type: "tf", src: "ص ٣٩", q: "التكاثر الجنسي يتطلب وجود فردين لإنتاج أفراد تشترك في الصفات مع الأبوين.", opts: ["صح", "خطأ"], ans: 0 },
+      { ch: "CH3", type: "mcq", src: "ص ٣٩", q: "البويضة والحيوان المنوي يحتويان على:", opts: ["نصف عدد الكروموسومات", "ضعف عدد الكروموسومات", "العدد الكامل للجسم", "صفر كروموسوم"], ans: 0 },
+      { ch: "CH3", type: "mcq", src: "ص ٣٩", q: "الخلية الناتجة عن اندماج البويضة والحيوان المنوي تُسمى:", opts: ["البويضة المخصبة", "الخلية الجسمية", "الكروماتيد", "الإنزيم"], ans: 0 },
+      { ch: "CH3", type: "mcq", src: "ص ٣٩", q: "الخلايا ثنائية المجموعة الكروموسومية تحتوي على:", opts: ["أزواج الكروموسومات", "كروموسوم واحد فقط", "نصف الأزواج", "لا شيء مما ذكر"], ans: 0 },
+      { ch: "CH3", type: "mcq", src: "ص ٣٩", q: "ينتج عن الانقسام المنصف في الخلايا الجنسية:", opts: ["أربع خلايا أحادية", "خليتان متماثلتان", "خلية واحدة كبيرة", "ثلاث خلايا"], ans: 0 },
+      { ch: "CH3", type: "mcq", src: "ص ٤٢", q: "ما الفرق الأساسي بين الخاصية الأسموزية والانتشار؟", opts: ["الأسموزية للماء فقط", "الانتشار للماء فقط", "لا يوجد فرق", "الأسموزية تحتاج ATP"], ans: 0 },
+      { ch: "CH3", type: "mcq", src: "ص ٤٣", q: "كيف ينقسم السيتوبلازم في الخلية النباتية مقارنة بالحيوانية؟", opts: ["بالصفيحة الخلوية", "بالتخصر فقط", "بالانشطار الثنائي", "لا ينقسم"], ans: 0 },
+      { ch: "CH3", type: "mcq", src: "ص ٤٦", q: "إذا كانت خلية الطماطم 2n = 24 فعدد الكروموسومات في الخلية الجنسية:", opts: ["12 كروموسومًا", "24 كروموسومًا", "48 كروموسومًا", "6 كروموسومات"], ans: 0 },
+      { ch: "CH3", type: "mcq", src: "ص ٤٧", q: "لماذا تذبل النباتات على جوانب الطرق المملحة؟", opts: ["خروج الماء بالأسموزية", "زيادة البناء الضوئي", "تضاعف DNA", "نقص الجاذبية"], ans: 0 },
+      { ch: "CH3", type: "mcq", src: "ص ٥١", q: "عند استهلاك 18 جزيء CO2 و18 جزيء ماء في البناء الضوئي ينتج:", opts: ["3 سكر و18 أكسجين", "18 سكر و6 أكسجين", "6 سكر و3 أكسجين", "1 سكر و1 أكسجين"], ans: 0 },
+      { ch: "CH3", type: "mcq", src: "ص ٥١", q: "دورة خلية طولها 20 ساعة؛ كم عدد الخلايا الناتجة بعد 80 ساعة من خلية واحدة؟", opts: ["16 خلية", "4 خلايا", "8 خلايا", "32 خلية"], ans: 0 },
+
+      // رسومات الفصل الثالث
+      { ch: "CH3", type: "diagram", src: "ص ٤٧-٥٠", diagram: "bubbles", q: "حسب مخطط عدد الفقاقيع مع البعد عن الضوء، ما نوع العلاقة؟", opts: ["علاقة عكسية", "علاقة طردية", "علاقة ثابتة", "لا توجد علاقة"], ans: 0 },
+      { ch: "CH3", type: "diagram", src: "ص ٦٥", diagram: "potato", q: "ما نوع التكاثر اللاجنسي الظاهر في درنة البطاطس؟", opts: ["تكاثر لاجنسي (تبرعم)", "تكاثر جنسي", "انقسام منصف", "إخصاب داخلي"], ans: 0 },
+      { ch: "CH3", type: "diagram", src: "ص ٧٠", diagram: "plantCell", q: "ماذا يميز الخلايا النباتية في الشكل الظاهر؟", opts: ["وجود جدار خلوي وصفيحة خلوية", "غياب النواة تمامًا", "انقسام بالتخصر", "وجود أهداب فقط"], ans: 0 },
+
+      // الفصل الرابع: الوراثة
+      { ch: "CH4", type: "mcq", src: "ص ٥٤", q: "ما المادة الوراثية التي تحمل الشفرات في الخلية؟", opts: ["DNA", "الدهون", "النشا", "الجلوكوز"], ans: 0 },
+      { ch: "CH4", type: "mcq", src: "ص ٥٤", q: "الجين هو جزء من DNA المحمول على الكروموسوم والمسؤول عن:", opts: ["تصنيع البروتين", "تخزين الماء", "إنتاج الحرارة", "التنفس"], ans: 0 },
+      { ch: "CH4", type: "tf", src: "ص ٥٤", q: "يُصنع RNA داخل النواة بوصفه نموذجًا عن DNA.", opts: ["صح", "خطأ"], ans: 0 },
+      { ch: "CH4", type: "mcq", src: "ص ٥٤", q: "الطفرة هي أي تغيير دائم في سلسلة:", opts: ["DNA أو الكروموسوم", "الماء فقط", "الجدار الخلوي", "الكلوروفيل"], ans: 0 },
+      { ch: "CH4", type: "mcq", src: "ص ٥٤", q: "العامل السائد هو الجين الذي:", opts: ["يخفي تأثير المقابل", "يختفي دائمًا", "لا ينتقل للجيل", "يسبب المرض دائمًا"], ans: 0 },
+      { ch: "CH4", type: "tf", src: "ص ٥٤", q: "الطرز الشكلية هي الصفات المظهرية الناتجة عن الطرز الجينية.", opts: ["صح", "خطأ"], ans: 0 },
+      { ch: "CH4", type: "mcq", src: "ص ٥٧", q: "ما ترتيب القواعد المقابل لسلسلة DNA (AGTAAC)؟", opts: ["TCATTG", "UCUUGG", "GCAATG", "ATTCGT"], ans: 0 },
+      { ch: "CH4", type: "mcq", src: "ص ٥٧", q: "ما دور tRNA في بناء البروتين؟", opts: ["نقل الأحماض الأمينية", "تخزين الطاقة", "هضم السكر", "انقسام الخلية"], ans: 0 },
+      { ch: "CH4", type: "mcq", src: "ص ٦٠", q: "ما القاعدة النيتروجينية الموجودة في RNA ولا توجد في DNA؟", opts: ["اليوراسيل (U)", "الثايمين (T)", "الجوانين (G)", "الأدنين (A)"], ans: 0 },
+      { ch: "CH4", type: "mcq", src: "ص ٦١", q: "هل تنتقل طفرة في خلايا الجلد إلى الأبناء؟", opts: ["لا؛ يجب أن تكون في الخلايا الجنسية", "نعم دائمًا", "نعم في النبات فقط", "نعم بعد البلوغ"], ans: 0 },
+      { ch: "CH4", type: "mcq", src: "ص ٦٣", q: "كم عدد الأحماض الأمينية في سلسلة mRNA مكونة من 21 قاعدة؟", opts: ["7 أحماض أمينية", "21 حمضًا أمينيًا", "3 أحماض أمينية", "63 حمضًا أمينيًا"], ans: 0 },
+
+      // رسومات الفصل الرابع
+      { ch: "CH4", type: "diagram", src: "ص ٥٦", diagram: "dnaRep", q: "ماذا يمثل الشكل التوضيحي لتضاعف DNA؟", opts: ["انفصال السلسلتين وتكوين نسختين", "تحلل البروتين", "تبرعم الخلية", "انتقال الأكسجين"], ans: 0 },
+      { ch: "CH4", type: "diagram", src: "ص ٦٨", diagram: "punnettFF", q: "في مربع بانيت الظاهر (Ff × Ff)، ما نسبة الطراز الشكلي السائد؟", opts: ["75% (3 من 4)", "25% (1 من 4)", "50% (2 من 4)", "100%"], ans: 0 },
+      { ch: "CH4", type: "diagram", src: "ص ٦٩", diagram: "enzyme", q: "ما العملية التي يوضحها رسم الإنزيم؟", opts: ["تحلل جزيء كبير وإعادة استخدام الإنزيم", "تكون البويضة المخصبة", "الانتشار المدعوم", "البناء الضوئي"], ans: 0 }
+    ];
+
+    const STORAGE_KEY = "cell_genetics_balloon_results_v1";
+    let sessionList = [];
+    let currentIdx = 0;
+    let score = 0;
+    let streak = 0;
+    let seconds = 0;
+    let timerId = null;
+    let currentAttemptLogs = [];
+    let answeredCurrent = false;
+
+    const COLORS = ["#ef4444", "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899"];
+
+    function switchView(view) {
+      document.getElementById("viewGame").classList.toggle("hidden", view !== "game");
+      document.getElementById("viewResults").classList.toggle("hidden", view !== "results");
+      document.getElementById("tabGame").classList.toggle("active", view === "game");
+      document.getElementById("tabResults").classList.toggle("active", view === "results");
+      if (view === "results") renderResultsPanel();
+    }
+
+    function resetSession() {
+      const ch = document.getElementById("chapterFilter").value;
+      const tp = document.getElementById("typeFilter").value;
+      sessionList = QUESTIONS.filter(q => (ch === "ALL" || q.ch === ch) && (tp === "ALL" || q.type === tp));
+      if (!sessionList.length) sessionList = [...QUESTIONS];
+      currentIdx = 0;
+      score = 0;
+      streak = 0;
+      seconds = 0;
+      currentAttemptLogs = [];
+      clearInterval(timerId);
+      timerId = setInterval(() => { seconds++; document.getElementById("timerVal").textContent = seconds + "s"; }, 1000);
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      answeredCurrent = false;
+      const q = sessionList[currentIdx % sessionList.length];
+      document.getElementById("qChapter").textContent = q.ch === "CH3" ? "الفصل الثالث: الخلية" : "الفصل الرابع: الوراثة";
+      document.getElementById("qType").textContent = q.type === "mcq" ? "اختيار من متعدد" : q.type === "tf" ? "صح وخطأ" : "سؤال رسم ومخطط";
+      document.getElementById("qSource").textContent = q.src;
+      document.getElementById("qText").textContent = q.q;
+
+      const diag = document.getElementById("qDiagram");
+      if (q.diagram && DIAGRAMS[q.diagram]) {
+        diag.innerHTML = DIAGRAMS[q.diagram];
+        diag.classList.remove("hidden");
+      } else {
+        diag.classList.add("hidden");
+      }
+
+      const fb = document.getElementById("feedbackBox");
+      fb.className = "feedback";
+      fb.textContent = "";
+
+      const mode = document.getElementById("modeSelect").value;
+      const classicBox = document.getElementById("classicOptions");
+      const arena = document.getElementById("balloonArea");
+
+      if (mode === "classic") {
+        arena.classList.add("hidden");
+        classicBox.classList.remove("hidden");
+        classicBox.innerHTML = "";
+        q.opts.forEach((opt, i) => {
+          const btn = document.createElement("button");
+          btn.textContent = opt;
+          btn.onclick = () => checkAnswer(i);
+          classicBox.appendChild(btn);
+        });
+      } else {
+        classicBox.classList.add("hidden");
+        arena.classList.remove("hidden");
+        spawnBalloons();
+      }
+
+      updateStats();
+    }
+
+    function spawnBalloons() {
+      const arena = document.getElementById("balloonArea");
+      arena.innerHTML = "";
+      const q = sessionList[currentIdx % sessionList.length];
+      const indices = q.opts.map((_, i) => i).sort(() => Math.random() - 0.5);
+
+      indices.forEach((optIdx, idx) => {
+        const b = document.createElement("div");
+        b.className = "balloon";
+        b.textContent = q.opts[optIdx];
+        b.style.background = COLORS[idx % COLORS.length];
+        b.style.left = `${8 + idx * (82 / Math.max(indices.length, 1))}%`;
+        b.style.setProperty("--dur", `${10 + idx * 1.6}s`);
+        b.onclick = () => {
+          b.style.transform = "scale(1.35)";
+          b.style.opacity = "0";
+          setTimeout(() => b.remove(), 180);
+          checkAnswer(optIdx);
+        };
+        arena.appendChild(b);
+      });
+    }
+
+    function checkAnswer(chosenIdx) {
+      if (answeredCurrent) return;
+      answeredCurrent = true;
+      const q = sessionList[currentIdx % sessionList.length];
+      const isCorrect = chosenIdx === q.ans;
+      const fb = document.getElementById("feedbackBox");
+
+      if (isCorrect) {
+        score += 10;
+        streak++;
+        fb.className = "feedback ok";
+        fb.textContent = `أحسنت! إجابة صحيحة (${q.opts[q.ans]}).`;
+      } else {
+        streak = 0;
+        fb.className = "feedback err";
+        fb.textContent = `إجابة غير صحيحة. الصحيح هو: ${q.opts[q.ans]}`;
+      }
+
+      currentAttemptLogs.push({
+        question: q.q,
+        source: q.src,
+        chosen: q.opts[chosenIdx],
+        correct: q.opts[q.ans],
+        isCorrect
+      });
+
+      updateStats();
+    }
+
+    function nextQuestion() {
+      currentIdx++;
+      renderQuestion();
+    }
+
+    function updateStats() {
+      document.getElementById("scoreVal").textContent = score;
+      document.getElementById("progressVal").textContent = `${currentAttemptLogs.length} / ${sessionList.length}`;
+      document.getElementById("streakVal").textContent = streak;
+      const all = loadResults();
+      document.getElementById("savedCount").textContent = all.length;
+    }
+
+    function loadResults() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
+      catch { return []; }
+    }
+
+    function finishAndSaveResult() {
+      if (!currentAttemptLogs.length) return alert("أجب عن سؤال واحد على الأقل قبل حفظ النتيجة.");
+      const correctCount = currentAttemptLogs.filter(x => x.isCorrect).length;
+      const total = currentAttemptLogs.length;
+      const percent = Math.round((correctCount / total) * 100);
+      const student = document.getElementById("studentName").value.trim() || "طالب/طالبة";
+
+      const record = {
+        id: Date.now(),
+        student,
+        date: new Date().toLocaleString("ar-SA"),
+        score,
+        correctCount,
+        wrongCount: total - correctCount,
+        total,
+        percent,
+        seconds,
+        logs: currentAttemptLogs
+      };
+
+      const all = loadResults();
+      all.unshift(record);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+      updateStats();
+      alert(`تم حفظ النتيجة (${percent}%) بنجاح!`);
+      switchView("results");
+    }
+
+    function renderResultsPanel() {
+      const all = loadResults();
+      const last = all[0];
+      document.getElementById("resAttempts").textContent = all.length;
+      document.getElementById("resScore").textContent = last ? `${last.percent}%` : "0%";
+      document.getElementById("resCorrect").textContent = last ? last.correctCount : 0;
+      document.getElementById("resWrong").textContent = last ? last.wrongCount : 0;
+
+      const hist = document.getElementById("attemptsHistory");
+      hist.innerHTML = all.slice(0, 5).map(r =>
+        `<span class="badge" style="margin-left:6px;">${r.student} — ${r.percent}% (${r.correctCount}/${r.total}) — ${r.date}</span>`
+      ).join("");
+
+      renderReviewTable();
+    }
+
+    function renderReviewTable() {
+      const all = loadResults();
+      const filter = document.getElementById("reviewFilter").value;
+      const logs = all[0]?.logs || [];
+      const filtered = logs.filter(item =>
+        filter === "ALL" || (filter === "WRONG" && !item.isCorrect) || (filter === "CORRECT" && item.isCorrect)
+      );
+
+      const tbody = document.getElementById("reviewBody");
+      tbody.innerHTML = filtered.map((item, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${item.question} <small style="color:#94a3b8;">(${item.source})</small></td>
+          <td>${item.chosen}</td>
+          <td>${item.correct}</td>
+          <td class="${item.isCorrect ? "tag-ok" : "tag-err"}">${item.isCorrect ? "صحيح" : "خطأ"}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="5" style="text-align:center; color:#94a3b8;">لا توجد سجلات مطابقة بعد.</td></tr>`;
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(loadResults(), null, 2)], { type: "application/json" });
+      downloadBlob(blob, "results-cell-genetics.json");
+    }
+
+    function exportCSV() {
+      const all = loadResults();
+      const rows = [["الاسم", "التاريخ", "النسبة", "السؤال", "إجابة الطالب", "الإجابة الصحيحة", "الحالة"]];
+      all.forEach(r => r.logs.forEach(l => rows.push([r.student, r.date, r.percent + "%", l.question, l.chosen, l.correct, l.isCorrect ? "صحيح" : "خطأ"])));
+      const csv = "\uFEFF" + rows.map(row => row.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+      downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8;" }), "results-cell-genetics.csv");
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function clearSavedResults() {
+      if (!confirm("هل تريد مسح جميع النتائج المحفوظة؟")) return;
+      localStorage.removeItem(STORAGE_KEY);
+      updateStats();
+      renderResultsPanel();
+    }
+
+    resetSession();
+  </script>
+</body>
+</html>
